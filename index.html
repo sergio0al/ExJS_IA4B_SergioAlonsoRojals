@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="ca">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>IA4B - Gestor de tasques</title>
+        <style>
+        /* Variables de color base */
+        :root {
+            --bg: #f5f7fb;
+            --card: #ffffff;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --ok: #16a34a;
+            --ok-soft: #dcfce7;
+            --warn: #facc15;
+            --danger: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        .page {
+            max-width: 1100px;
+            margin: 24px auto;
+            padding: 0 16px;
+        }
+
+        h1 {
+            margin: 0 0 16px;
+        }
+
+        /* Distribucio a dues columnes */
+        .layout {
+            display: grid;
+            grid-template-columns: 360px 1fr;
+            gap: 16px;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 10px;
+            padding: 16px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 700;
+        }
+
+        input,
+        select,
+        button {
+            width: 100%;
+            border-radius: 8px;
+            border: 1px solid #d1d5db;
+            padding: 10px 12px;
+            font-size: 14px;
+        }
+
+        button {
+            background: #2563eb;
+            color: #fff;
+            border: 0;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .field {
+            margin-bottom: 12px;
+        }
+
+        .message {
+            min-height: 20px;
+            margin-top: -4px;
+            margin-bottom: 10px;
+            color: var(--danger);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .preview {
+            border: 2px dashed #d1d5db;
+            border-radius: 8px;
+            padding: 12px;
+        }
+
+        .preview p {
+            margin: 0 0 6px;
+        }
+
+        .muted {
+            color: var(--muted);
+        }
+
+        .tasks {
+            display: grid;
+            gap: 10px;
+        }
+
+        .task {
+            background: #fff;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 10px;
+            cursor: pointer;
+        }
+
+        .task strong {
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .task-meta {
+            margin: 2px 0;
+            font-size: 13px;
+        }
+
+        .prio-baixa {
+            border-color: var(--ok);
+        }
+
+        .prio-mitjana {
+            border-color: var(--warn);
+        }
+
+        .prio-alta {
+            border-color: var(--danger);
+        }
+
+        .task.hecha {
+            background: var(--ok-soft);
+        }
+
+        /*CARDS*/
+
+        .tarea{
+            border: 3px solid;
+            cursor: pointer;
+        }
+
+        .tarea div{
+            width: 100%;
+            height: 100%;
+            margin: 10px;
+        }
+
+        .baja{
+            border-color: rgb(0, 153, 0);
+            border-radius: 8px;
+        }
+
+        .media{
+            border-color: rgb(255, 238, 0);
+            border-radius: 8px;
+        }
+
+        .alta{
+            border-color: rgb(236, 0, 0);
+            border-radius: 8px;
+        }
+
+        .hecha{
+            background-color: #b4ffcf;
+        }
+
+        .error{
+            color: red;
+        }
+
+
+        /* Adaptacio a mobil */
+        @media (max-width: 860px) {
+            .layout {
+            grid-template-columns: 1fr;
+            }
+        }
+        </style>
+    </head>
+    <body>
+        <main class="page">
+        <h1>IA4B - Gestor de tasques</h1>
+        <div class="layout">
+            <!-- Columna esquerra: formulari + previsualitzacio -->
+            <section class="card">
+                <h2>Formulari</h2>
+
+                <div class="field">
+                <label for="tarea">Tasca</label>
+                <input id="tarea" type="text" placeholder="Escriu una tasca..." />
+                <p class="error"></p>
+                </div>
+
+                <div id="mensajeError" class="message"></div>
+
+                <div class="field">
+                <label for="prioridad">Prioritat</label>
+                <select id="prioridad">
+                <option value="baja">Baixa</option>
+                <option value="media">Mitjana</option>
+                <option value="alta">Alta</option>
+            </select>
+            </div>
+
+            <div class="field">
+                <button id="btnAgregar" type="button">Afegir tasca</button>
+            </div>
+
+            <h3>Vista prèvia</h3>
+            <div class="preview">
+                <p id="previewTexto" class="muted">Escriu una tasca...</p>
+                <p id="previewPrioridad">Prioritat: baixa</p>
+            </div>
+            </section>
+
+            <!-- Columna dreta: llistat de tasques -->
+            <section class="card">
+                <h2>Llistat de tasques</h2>
+                <div id="listaTareas" class="tasks"></div>
+                  
+            </section>
+        </div>
+        </main>
+        <script>
+        // Array inicial de tasques que s'ha de mostrar a l'exercici 3
+        const tareas = [
+            { tarea: "Preparar examen de JS", prioridad: "alta", estado: "pendiente", id: "tar0"},
+            { tarea: "Subir practica al campus", prioridad: "media", estado: "pendiente", id: "tar1"},
+            { tarea: "Revisar apuntes", prioridad: "baja", estado: "hecha", id: "tar2"},
+        ];
+            
+
+        function generar(){
+            listaTareas.innerHTML = ""
+            for(let i = 0; i < tareas.length; i++){
+                generarTarea(i)
+            }
+
+            for(let i = 0; i < tareas.length; i++){
+                generarFuncion(i)
+            }
+
+        }
+    
+
+        const listaTareas = document.querySelector("#listaTareas")
+        function generarTarea(i){
+            listaTareas.innerHTML += `
+            <div class="${tareas[i].prioridad} ${tareas[i].estado == "hecha" ? "hecha" : ""} tarea" id="${tareas[i].id}">
+                <div>
+                    <h3>${tareas[i].tarea}</h3>
+                    <p>Prioritat: ${tareas[i].prioridad}</p>
+                    <p>Estat: ${tareas[i].estado}</p>
+                </div>
+            </div>`
+        }
+
+        
+        function generarFuncion(i){
+            objetivo = document.querySelector(`#tar${i}`)
+            objetivo.addEventListener("click", function(){
+                if(tareas[i].estado == 'hecha'){
+
+                    tareas[i].estado = "pendiente"
+                    generar()
+
+                }else{
+
+                    tareas[i].estado = "hecha"
+                    generar()
+
+                }
+            })
+        }
+
+
+        generar()
+
+        
+        const tarea = document.querySelector("#tarea");
+        const prioridad = document.querySelector("#prioridad");
+
+        const preview = document.querySelector('.preview')
+        const previewTexto = document.querySelector("#previewTexto")
+        const previewPrioridad = document.querySelector("#previewPrioridad")
+
+        tarea.addEventListener("change", function(){
+            error.textContent = ""
+            if(tarea.value != ""){
+                previewTexto.textContent = `Escriu una tasca...`
+            }
+                previewTexto.textContent = tarea.value
+        })
+
+        prioridad.addEventListener("change", function(){
+            previewPrioridad.textContent = `Prioritat: ${prioridad.value}`
+            preview.classList.remove("baja")
+            preview.classList.remove("media")
+            preview.classList.remove("alta")
+            preview.classList.add(prioridad.value)
+        })
+
+
+
+        const btnAgregar = document.querySelector("#btnAgregar")
+        const error = document.querySelector(".error")
+        btnAgregar.addEventListener('click', function(){
+            if(tarea.value != ""){
+                tareas.push({ tarea: tarea.value, prioridad: prioridad.value, estado: "pendiente", id: `tar${tareas.length}`},)
+                generar()
+            }else{
+                error.textContent = "La tasca no pot estar buida."
+            }
+        })
+
+
+
+
+        </script>
+    </body>
+    </html>
